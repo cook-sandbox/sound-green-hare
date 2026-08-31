@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ app_name }}</title>
+  <link rel="stylesheet" href="/static/tokens.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg-body);
+      color: var(--text-default);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      line-height: var(--lh-base);
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: var(--s-7) var(--s-6);
+    }
+    h1 {
+      font-family: var(--font-display);
+      color: var(--text-intense);
+      font-size: var(--text-2xl);
+      margin: 0 0 var(--s-4) 0;
+    }
+    p.intent {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      margin: 0 0 var(--s-7) 0;
+    }
+    .chips { display: flex; gap: var(--s-3); margin-bottom: var(--s-7); flex-wrap: wrap; }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+      background: var(--bg-layer);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-full);
+      padding: var(--s-2) var(--s-4);
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      color: var(--text-default);
+    }
+    section {
+      background: var(--bg-raised);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--r-lg);
+      padding: var(--s-6);
+      margin-bottom: var(--s-6);
+    }
+    h2 {
+      font-size: var(--text-lg);
+      color: var(--text-intense);
+      margin: 0 0 var(--s-4) 0;
+    }
+    form.add { display: flex; gap: var(--s-3); }
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg-sunken);
+      border: 1px solid var(--border-muted);
+      border-radius: var(--r-default);
+      color: var(--text-intense);
+      padding: var(--s-3) var(--s-4);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+    }
+    input[type="text"]::placeholder { color: var(--text-muted); }
+    button {
+      background: var(--primary);
+      color: #101014;
+      border: none;
+      border-radius: var(--r-default);
+      padding: var(--s-3) var(--s-5);
+      font-family: var(--font-body);
+      font-size: var(--text-base);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-intense); }
+    ul.todos { list-style: none; margin: 0; padding: 0; }
+    li.todo {
+      display: flex;
+      align-items: center;
+      gap: var(--s-4);
+      padding: var(--s-4) 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    li.todo:last-child { border-bottom: none; }
+    li.todo form { display: inline; margin: 0; }
+    li.todo .title { flex: 1; color: var(--text-default); }
+    li.todo.done .title {
+      color: var(--text-muted);
+      text-decoration: line-through;
+    }
+    button.toggle {
+      background: transparent;
+      border: 1px solid var(--border-muted);
+      color: var(--text-default);
+      padding: var(--s-1) var(--s-3);
+      font-size: var(--text-sm);
+      border-radius: var(--r-full);
+    }
+    button.toggle:hover { border-color: var(--success); color: var(--success); }
+    button.delete {
+      background: transparent;
+      border: 1px solid var(--border-muted);
+      color: var(--text-muted);
+      padding: var(--s-1) var(--s-3);
+      font-size: var(--text-sm);
+      border-radius: var(--r-full);
+    }
+    button.delete:hover { border-color: var(--danger); color: var(--danger); }
+    .empty { color: var(--text-muted); font-size: var(--text-sm); }
+    .error {
+      color: var(--danger);
+      font-size: var(--text-sm);
+      margin: 0 0 var(--s-4) 0;
+    }
+    #health-badge {
+      font-family: var(--font-mono);
+      font-size: var(--text-xs);
+      padding: var(--s-1) var(--s-3);
+      border-radius: var(--r-full);
+      border: 1px solid var(--border-muted);
+      color: var(--text-muted);
+    }
+    #health-badge[data-status="ok"] { color: var(--success); border-color: var(--success); }
+    #health-badge[data-status="degraded"] { color: var(--danger); border-color: var(--danger); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{ app_name }}</h1>
+    <p class="intent">Built from: {{ user_intent }}</p>
+    <div class="chips">
+      {% for svc in services %}
+      <span class="chip">{{ svc.type }} · {{ svc.name }}</span>
+      {% endfor %}
+      <span id="health-badge" data-status="unknown">checking…</span>
+    </div>
+
+    <section>
+      <h2>Add a todo</h2>
+      <form class="add" method="post" action="/add">
+        <input type="text" name="title" placeholder="What needs doing?" required autofocus />
+        <button type="submit">Add</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Your todos</h2>
+      {% if error %}
+      <p class="error">{{ error }}</p>
+      {% endif %}
+      {% if todos %}
+      <ul class="todos">
+        {% for todo in todos %}
+        <li class="todo{% if todo.done %} done{% endif %}">
+          <span class="title">{{ todo.title }}</span>
+          <form method="post" action="/toggle/{{ todo.id }}">
+            <button class="toggle" type="submit">{{ "Undo" if todo.done else "Done" }}</button>
+          </form>
+          <form method="post" action="/delete/{{ todo.id }}">
+            <button class="delete" type="submit">Delete</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">Nothing here yet — add your first todo above.</p>
+      {% endif %}
+    </section>
+  </main>
+
+  <script>
+    // Client-side, deliberately: the health badge reflects the live state of
+    // the datastore on every poll, without re-running server-side templating.
+    async function pollHealth() {
+      const badge = document.getElementById("health-badge");
+      try {
+        const res = await fetch("/healthz");
+        const body = await res.json();
+        badge.textContent = body.status;
+        badge.dataset.status = body.status;
+      } catch {
+        badge.textContent = "unreachable";
+        badge.dataset.status = "degraded";
+      }
+    }
+    pollHealth();
+    setInterval(pollHealth, 15000);
+  </script>
+</body>
+</html>
